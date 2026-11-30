@@ -1,5 +1,12 @@
 # Changelog
 
+## [v0.3.0](https://github.com/runapi-ai/seedance-php/releases/tag/v0.3.0) - 2026-11-30
+
+### Added
+- Support Seedance 2.5 Flash with frame and audio-only references and explicit reference task types.
+- Expose 4k output resolution for Seedance 2.5, with H.265 (HEVC) 10-bit output.
+
+
 ## [v0.2.0](https://github.com/runapi-ai/seedance-php/releases/tag/v0.2.0) - 2026-09-30
 
 ### Changed

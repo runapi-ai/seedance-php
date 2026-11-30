@@ -58,15 +58,50 @@ final class SeedanceClientTest extends TestCase
             'prompt' => 'Match the reference media',
             'reference_image_urls' => ['https://cdn.runapi.ai/public/samples/reference.jpg'],
             'reference_video_urls' => ['https://cdn.runapi.ai/public/samples/reference.mp4'],
-            'output_resolution' => '1080p',
+            'output_resolution' => '4k',
             'duration_seconds' => -1,
             'return_last_frame' => true,
             'output_format' => 'mov'])->id);
 
         $body = json_decode((string) $transport->requests[0]->getBody(), true, 512, JSON_THROW_ON_ERROR);
-        self::assertSame('1080p', $body['output_resolution']);
+        self::assertSame('4k', $body['output_resolution']);
         self::assertTrue($body['return_last_frame']);
         self::assertSame('mov', $body['output_format']);
+    }
+
+    public function testFlashSendsReferenceControlsWithoutPrompt(): void
+    {
+        $transport = new QueueHttpClient([new Response(200, [], '{"id":"task_flash"}')]);
+        $client = new SeedanceClient(new ClientOptions(apiKey: 'k', httpClient: $transport, maxRetries: 0));
+        $params = [
+            'model' => 'seedance-2.5-flash',
+            'reference_audio_urls' => ['https://cdn.runapi.ai/public/samples/music.mp3'],
+            'omni_reference_task_type' => 'reference',
+            'output_resolution' => '720p',
+            'duration_seconds' => -1,
+        ];
+
+        self::assertSame('task_flash', $client->textToVideo->create($params)->id);
+        self::assertSame('POST', $transport->requests[0]->getMethod());
+        self::assertSame('/api/v1/seedance/text_to_video', $transport->requests[0]->getUri()->getPath());
+        self::assertSame($params, json_decode((string) $transport->requests[0]->getBody(), true, 512, JSON_THROW_ON_ERROR));
+    }
+
+    public function testTextToVideoSendsAutomaticDurationForSeedance2(): void
+    {
+        foreach (['seedance-2.0', 'seedance-2.0-fast', 'seedance-2-mini'] as $model) {
+            $transport = new QueueHttpClient([new Response(200, [], '{"id":"task_auto"}')]);
+            $client = new SeedanceClient(new ClientOptions(apiKey: 'k', httpClient: $transport, maxRetries: 0));
+
+            $client->textToVideo->create([
+                'model' => $model,
+                'prompt' => 'A drone shot over mountains',
+                'duration_seconds' => -1]);
+
+            $body = json_decode((string) $transport->requests[0]->getBody(), true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame($model, $body['model']);
+            self::assertSame(-1, $body['duration_seconds']);
+        }
     }
 
     public function testTextToVideoSendsSeedForSeedance15Pro(): void
