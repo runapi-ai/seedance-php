@@ -87,6 +87,43 @@ final class SeedanceClientTest extends TestCase
         self::assertSame($params, json_decode((string) $transport->requests[0]->getBody(), true, 512, JSON_THROW_ON_ERROR));
     }
 
+    public function testSeedance25DraftAndSeedance26Models(): void
+    {
+        $transport = new QueueHttpClient([
+            new Response(200, [], '{"id":"task_draft"}'),
+            new Response(200, [], '{"id":"task_render"}'),
+            new Response(200, [], '{"id":"task_26"}'),
+            new Response(200, [], '{"id":"task_26f"}'),
+        ]);
+        $client = new SeedanceClient(new ClientOptions(apiKey: 'k', httpClient: $transport, maxRetries: 0));
+
+        self::assertSame('task_draft', $client->textToVideo->create([
+            'model' => 'seedance-2.5',
+            'prompt' => 'Beach sunset',
+            'draft' => true,
+            'output_resolution' => '480p',
+        ])->id);
+        self::assertSame('task_render', $client->textToVideo->create([
+            'model' => 'seedance-2.5',
+            'source_task_id' => 'task_draft',
+            'output_resolution' => '4k',
+        ])->id);
+        self::assertSame('task_26', $client->textToVideo->create([
+            'model' => 'seedance-2.6',
+            'reference_audio_urls' => ['https://cdn.runapi.ai/public/samples/music.mp3'],
+            'output_resolution' => '1080p',
+        ])->id);
+        self::assertSame('task_26f', $client->textToVideo->create([
+            'model' => 'seedance-2.6-flash',
+            'reference_audio_urls' => ['https://cdn.runapi.ai/public/samples/music.mp3'],
+            'output_resolution' => '1080p',
+        ])->id);
+
+        $renderBody = json_decode((string) $transport->requests[1]->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('task_draft', $renderBody['source_task_id']);
+        self::assertSame('4k', $renderBody['output_resolution']);
+    }
+
     public function testTextToVideoSendsAutomaticDurationForSeedance2(): void
     {
         foreach (['seedance-2.0', 'seedance-2.0-fast', 'seedance-2-mini'] as $model) {

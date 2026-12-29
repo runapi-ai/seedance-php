@@ -16,6 +16,8 @@ final class Types
         'seedance-2.0-fast',
         'seedance-2.5',
         'seedance-2.5-flash',
+        'seedance-2.6',
+        'seedance-2.6-flash',
         'seedance-2-mini',
         'seedance-v1-pro',
         'seedance-v1-pro-fast',
